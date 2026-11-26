@@ -1,0 +1,42 @@
+Package: mgcpd
+Type: Package
+Title: Multi-Graph Change-Point Detection
+Version: 0.0.0.9007
+Authors@R: c(
+    person("Chaoqi", "Wu", email = "e1610406@u.nus.edu", role = c("aut", "cre")),
+    person("Zexi", "Cai", email = "zxcai@um.edu.mo", role = "aut"),
+    person("Doudou", "Zhou", email = "ddzhou@nus.edu.sg", role = "aut"))
+Description: Change-point detection for multivariate and high-dimensional
+    data with several similarity graphs. Power transformations of the data
+    give several views, each view gives a rank-blended nearest-neighbor
+    graph, and one joint scan statistic combines the weighted and difference
+    components of the edge-weight sums of all graphs. The default p-value is
+    adaptive: a Monte Carlo permutation p-value with the pooled-sample graphs
+    held fixed for fewer than 200 observations, and otherwise a
+    Woodroofe-Siegmund tail approximation or a spectral approximation driven
+    by the leading eigenvectors of the graph kernel, chosen by the largest
+    eigenvalue of that kernel. Includes scan plots, a worked example, and a
+    tutorial.
+License: GPL-3
+URL: https://github.com/chaoqiw0324/mgcpd
+BugReports: https://github.com/chaoqiw0324/mgcpd/issues
+Encoding: UTF-8
+Depends:
+    R (>= 3.5.0)
+Imports:
+    graphics,
+    MASS,
+    Rcpp,
+    RSpectra,
+    stats
+LinkingTo:
+    BH,
+    Rcpp
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+LazyData: true
+Config/testthat/edition: 3
+RoxygenNote: 7.3.2

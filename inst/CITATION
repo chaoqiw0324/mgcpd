@@ -1,0 +1,27 @@
+bibentry(
+  bibtype = "Unpublished",
+  title = "Change-point detection with multiple similarity graphs",
+  author = c(
+    person("Chaoqi", "Wu"),
+    person("Zexi", "Cai"),
+    person("Hao", "Chen"),
+    person("Doudou", "Zhou")
+  ),
+  year = "2026",
+  note = "Manuscript",
+  header = "To cite the method, use:"
+)
+
+bibentry(
+  bibtype = "Manual",
+  title = "mgcpd: Multi-Graph Change-Point Detection",
+  author = c(
+    person("Chaoqi", "Wu"),
+    person("Zexi", "Cai"),
+    person("Doudou", "Zhou")
+  ),
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  url = "https://github.com/chaoqiw0324/mgcpd",
+  header = "To cite the software, use:"
+)

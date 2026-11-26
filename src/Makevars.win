@@ -1,0 +1,5 @@
+# OpenMP is optional: SHLIB_OPENMP_CXXFLAGS is empty when R was built without
+# OpenMP support (for example the CRAN macOS build), and the draw loop then
+# runs on one thread.
+PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS)
+PKG_LIBS = $(SHLIB_OPENMP_CXXFLAGS)

@@ -1,0 +1,215 @@
+---
+title: "Using MGCPD for a single change-point"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Using MGCPD for a single change-point}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE, comment = "#>",
+  fig.width = 7, fig.height = 4.5, dpi = 120, fig.align = "center"
+)
+```
+
+MGCPD tests for a distributional change in an ordered sequence and estimates
+one split within a chosen range. Rows of the input matrix are observations in
+time order; columns are variables. The default construction uses four
+coordinatewise power transformations, Manhattan distances, rank-blended
+nearest-neighbour graphs, the joint quadratic scan statistic and the adaptive
+p-value of the paper.
+
+## Load a small example
+
+The package includes a synthetic teaching example with 60 observations and
+four variables. The first two means increase after observation 30. This
+dataset illustrates the interface; it is not a simulation result from the paper.
+Its generating code is retained in the source repository under
+`data-raw/mgcpd_example.R`.
+
+```{r example-data}
+library(mgcpd)
+data("mgcpd_example")
+dim(mgcpd_example$data)
+mgcpd_example$true_tau
+```
+
+## Fit and inspect the result
+
+Random rank tie handling uses the caller's R random-number generator.
+Set a seed immediately before each call when comparing fits.
+
+```{r fit}
+set.seed(27)
+fit <- mgcpd(mgcpd_example$data, permutation_seed = 123)
+fit
+summary(fit)
+```
+
+The default `calibration = "adaptive"` reports the adaptive p-value described
+below. With 60 observations (fewer than 200) it is the permutation p-value
+with 1000 reorderings of the vertices of the fixed graphs.
+
+The main returned fields are:
+
+| Field | Meaning |
+| --- | --- |
+| `scan` | Maximum joint statistic across candidate splits. |
+| `tau` | First maximizing split index. |
+| `pval` | P-value from the recorded calibration method. |
+| `T_all` | Joint statistics in candidate order. |
+| `n0`, `n1` | Inclusive candidate bounds. |
+| `calibration` | Requested calibration: `"adaptive"`, `"ws"` or `"permutation"`. |
+| `method_used` | The p-value reported in `pval`: `"permutation"`, `"ws"` or `"spectral"`. |
+| `threshold`, `lambda_max_K`, `n_retained` | Cutoff of the adaptive p-value, largest eigenvalue of the graph kernel and number of retained eigenvectors; `NA` when not used or not computed. |
+| `permutation`, `spectral` | Draw information for the permutation or spectral p-value; `NULL` otherwise. |
+| `n`, `dimension`, `package_version`, `call` | Run information. |
+
+A split at `tau` separates rows `1:tau` from rows `(tau + 1):n`. An estimated
+position is always the maximizing candidate; its presence alone does not
+establish that a change is significant.
+
+```{r index}
+positions <- seq.int(fit$n0, fit$n1)
+stopifnot(length(positions) == length(fit$T_all))
+stopifnot(fit$tau == positions[which.max(fit$T_all)])
+```
+
+## View the scan
+
+`plot()` shows the fitted joint statistic at the actual observation indices.
+The red line marks the estimated split. The additional grey line below is
+the known generating split for this synthetic example.
+
+```{r scan-plot, fig.cap="Joint MGCPD scan for the teaching example. Red: estimated split; grey: generating split."}
+plot(fit)
+abline(v = mgcpd_example$true_tau, col = "grey50", lty = 3)
+legend("topright", legend = c("Estimated split", "Generating split"),
+       col = c("firebrick", "grey50"), lty = c(2, 3), bty = "n")
+```
+
+The plotted maximizer is a location estimate. This method does not add a
+confidence interval or a critical-value line to the plot.
+
+## Choose settings explicitly
+
+The defaults are `s = 1:4`, `lambda = 0.7`, `rho = 0.3` and
+`scan_range = c(0.1, 0.9)`. With `k = NULL`, the graph degree is
+`round(n^lambda)`, clamped to `1:(n - 1)`. An explicit `k` overrides this rule.
+
+```{r custom}
+set.seed(27)
+custom <- mgcpd(
+  as.data.frame(mgcpd_example$data),
+  s = c(1, 3), distance = "euclidean", k = 6,
+  rho = 0.2, scan_range = c(0.2, 0.8)
+)
+summary(custom)
+```
+
+Custom views must be distinct positive integer powers. Input values, their
+transforms, distances and kernel weights must be finite, and each view must
+have a positive distance bandwidth. The scan range must leave at least two
+integer candidate positions. For all options, see `?mgcpd`.
+
+## The adaptive p-value
+
+The adaptive p-value (Section 3.2 of the paper) chooses among three
+calculations by the sample size `n` and the largest eigenvalue of the graph
+kernel `K`, with the cutoff `eps_n^2 = log(n) / round(n^0.7)`:
+
+* `n < 200`: the permutation p-value;
+* `n >= 200` and `lambda_max(K) <= eps_n^2`: the Woodroofe--Siegmund tail
+  approximation;
+* `n >= 200` and `lambda_max(K) > eps_n^2`: the spectral approximation, which
+  retains the eigenvectors of `K` with eigenvalue at least `eps_n^2` and
+  draws `ndraws = 1000` maxima of the reference scan process.
+
+The threshold 200 and the cutoff are fixed by the paper. The result
+records the p-value used in `method_used` and the quantities that selected
+it in `threshold`, `lambda_max_K` and `n_retained`. The three calculations can
+also be requested directly: `calibration = "permutation"` and
+`calibration = "ws"`.
+
+### Permutation p-value
+
+The permutation calculation holds the pooled-sample graphs fixed and reorders
+their vertices, recomputing the maximum joint statistic for each reordering.
+It uses the plus-one Monte Carlo p-value
+`(1 + number of permuted maxima >= observed maximum) / (nperm + 1)`.
+
+This tutorial uses 49 permutations to keep the example quick; the default is
+1000, the paper setting.
+
+```{r permutation}
+set.seed(27)
+perm <- mgcpd(
+  mgcpd_example$data,
+  calibration = "permutation",
+  nperm = 49L,
+  permutation_seed = 123
+)
+summary(perm)
+stopifnot(identical(perm$T_all, fit$T_all))
+stopifnot(
+  perm$pval ==
+    (1 + perm$permutation$exceedances) / (perm$permutation$nperm + 1)
+)
+```
+
+`permutation_seed` controls only the reorderings; it leaves graph tie handling
+under the caller's seed. If supplied, the caller's RNG state at the start of
+permutation sampling is restored afterward. The result retains the permuted
+maxima and resampling settings so the reported p-value can be checked.
+
+Uniform reordering relies on exchangeable observations and a graph construction
+that does not use time labels. It does not provide a dependence-aware test for
+serially dependent observations.
+
+### Tail and spectral approximations
+
+With 200 or more observations the spectrum of `K` decides. Heavy-tailed data
+often give a dominant eigenvalue, and the spectral approximation is then used.
+The example below uses standardized t5 data without a change and 200 draws
+to keep the tutorial quick.
+
+```{r adaptive}
+set.seed(1)
+x <- matrix(rt(200 * 20, df = 5), nrow = 200) / sqrt(5 / 3)
+set.seed(2)
+big <- mgcpd(x, ndraws = 200L, spectral_seed = 7)
+summary(big)
+c(big$lambda_max_K, big$threshold, big$n_retained)
+set.seed(2)
+tail_only <- mgcpd(x, calibration = "ws")
+stopifnot(identical(tail_only$T_all, big$T_all))
+c(adaptive = big$pval, ws = tail_only$pval)
+```
+
+`spectral_seed` has the same role for the spectral draws as `permutation_seed`
+for the permutation draws. With `calibration = "ws"` the p-value is the
+Woodroofe--Siegmund tail approximation with finite-n boundary functions,
+evaluated by numerical integration. A missing or nonpositive statistic, or a
+caught integration error, gives an `NA` p-value.
+
+## Reproducibility and resource use
+
+The result records the graph settings, scan bounds, calibration and software
+version. Exact reproduction also requires the same input, R/RNG implementation
+and seeds. Original input data and dense view graphs are not retained in the
+result object.
+
+The implementation uses dense matrices. Storing the view graphs takes memory
+of order `length(s) * n^2`, with temporary distance and rank matrices in
+addition. Increasing the number of permutations also increases the running
+time; only their maxima, rather than complete permuted scan curves, are stored.
+
+## Cite the software
+
+Use the package citation to record the software used in an analysis:
+
+```{r citation}
+citation("mgcpd")
+```
