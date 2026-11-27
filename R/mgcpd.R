@@ -76,11 +76,14 @@
 #' Runs MGCPD on a numeric matrix or numeric data.frame. The defaults reproduce
 #' the current paper construction: s = 1:4, Manhattan power views,
 #' k = round(n^0.7), rho = 0.3, a 10%-90% scan window and the adaptive
-#' p-value.
+#' p-value. Instead of the data, one can supply one distance matrix per view
+#' (\code{distances}), from which the same graphs are built, or the weighted
+#' graphs themselves (\code{graphs}).
 #'
 #' @param data Finite numeric matrix or numeric data.frame with observations in
 #'   ordered rows, at least six rows and one column. For a univariate series,
-#'   supply a one-column matrix or data.frame.
+#'   supply a one-column matrix or data.frame. Supply exactly one of
+#'   \code{data}, \code{distances} and \code{graphs}.
 #' @param s Nonempty vector of distinct positive integer powers, no greater than
 #'   \code{.Machine$integer.max}. Each view uses elementwise \code{data^s[j]}.
 #'   Default is \code{1:4}.
@@ -136,6 +139,21 @@
 #'   nearly collinear views the raw-scale covariance can be so ill-conditioned
 #'   that \code{MASS::ginv()} drops a direction, and the legacy value is then
 #'   smaller.
+#' @param distances Instead of \code{data}: a list of \eqn{S} distance
+#'   matrices, one per view, each an \code{n x n} finite, nonnegative,
+#'   symmetric matrix or a \code{dist} object, with rows and columns in time
+#'   order; a single matrix or \code{dist} object gives \eqn{S = 1}. Each view
+#'   gets the graph of the default construction: a rank-blended
+#'   nearest-neighbor graph of degree \code{k} (or \code{round(n^lambda)}) with
+#'   blending weight \code{rho}, and Gaussian kernel weights whose bandwidth is
+#'   the median off-diagonal distance. The diagonal is not used. \code{s},
+#'   \code{distance} and \code{p} do not apply and must not be set.
+#' @param graphs Instead of \code{data}: a list of \eqn{S} weighted graphs,
+#'   each an \code{n x n} finite, nonnegative, symmetric weight matrix with a
+#'   zero diagonal and at least one edge, with vertices in time order; a single
+#'   matrix gives \eqn{S = 1}. The graphs are used as given. \code{s},
+#'   \code{distance}, \code{p}, \code{k}, \code{lambda}, \code{rho} and
+#'   \code{ties.method} do not apply and must not be set.
 #' @return An object of class \code{mgcpd_result}, a list with:
 #'   \describe{
 #'     \item{scan}{Maximum joint quadratic scan statistic; \code{NA} if a finite
@@ -150,10 +168,15 @@
 #'       \code{"explicit"} indicating how it was chosen.}
 #'     \item{n0, n1, scan_range}{Inclusive candidate bounds and requested
 #'       proportions.}
-#'     \item{S, s}{Number of views and integer vector of their powers.}
-#'     \item{lambda, distance, rho, p, ties_method}{Recorded input settings.
-#'       \code{lambda} can be \code{NULL} when explicit \code{k} is used.}
-#'     \item{n, dimension, call}{Sample size, input column count and supplied call.}
+#'     \item{S, s}{Number of views and integer vector of their powers
+#'       (\code{NULL} unless \code{data} was supplied).}
+#'     \item{lambda, distance, rho, p, ties_method}{Recorded input settings;
+#'       \code{NULL} for settings that do not apply to the input (see
+#'       \code{distances} and \code{graphs}). With \code{graphs}, \code{K} and
+#'       \code{k_source} are also \code{NULL}.}
+#'     \item{n, dimension, call}{Sample size, input column count
+#'       (\code{NULL} unless \code{data} was supplied) and supplied call.}
+#'     \item{input}{\code{"data"}, \code{"distances"} or \code{"graphs"}.}
 #'     \item{calibration, package_version}{Requested calibration and version
 #'       of the loaded package namespace.}
 #'     \item{method_used}{The p-value actually reported in \code{pval}:
@@ -246,6 +269,17 @@
 #' rules can violate the graph requirement when distances tie; the default
 #' uses randomized ranks. Serial dependence needs a separate justification.
 #'
+#' \strong{Supplied distances or graphs.} With \code{distances} or
+#' \code{graphs}, the scan, the p-values and the result methods are the same as
+#' with \code{data}; passing the Manhattan distances of the power views, or the
+#' graphs built from them, reproduces the default call exactly. This allows
+#' views that are not elementwise powers and data that are not vectors, such as
+#' networks or curves, for which the user computes the distances. One view
+#' (\eqn{S = 1}) gives a single-graph scan. The permutation p-value requires
+#' that the distances or graphs are computed without the time order; the tail
+#' and spectral approximations are justified under the graph conditions of the
+#' paper, which supplied graphs need not satisfy.
+#'
 #' The default joint quadratic form inverts the two \code{S x S} blocks by
 #' Cholesky factorization. Computing these inverses does not verify the graph
 #' or covariance assumptions needed for the tail or spectral approximations
@@ -278,9 +312,29 @@
 #' set.seed(2)
 #' big <- mgcpd(x, ndraws = 200L, spectral_seed = 3L)
 #' c(big$method_used, big$lambda_max_K, big$threshold, big$n_retained)
+#'
+#' # Supplied distance matrices: here the Manhattan distances of the four
+#' # power views, which reproduce the default call.
+#' d <- lapply(1:4, function(s) dist(z^s, method = "manhattan"))
+#' set.seed(27)
+#' fit_d <- mgcpd(distances = d, nperm = 199L, permutation_seed = 42L)
+#' identical(fit_d$T_all, fit$T_all)
+#'
+#' # Supplied graphs: two unweighted 5-nearest-neighbor graphs of the raw
+#' # data, one Euclidean and one Manhattan.
+#' knn_graph <- function(D, k = 5) {
+#'   D <- as.matrix(D)
+#'   diag(D) <- Inf
+#'   A <- matrix(0, nrow(D), ncol(D))
+#'   for (i in seq_len(nrow(D))) A[i, order(D[i, ])[seq_len(k)]] <- 1
+#'   pmax(A, t(A))
+#' }
+#' g <- list(knn_graph(dist(z)), knn_graph(dist(z, method = "manhattan")))
+#' fit_g <- mgcpd(graphs = g, nperm = 199L, permutation_seed = 42L)
+#' c(fit_g$tau, fit_g$pval)
 #' @export
 mgcpd <- function(
-    data,
+    data = NULL,
     s = 1:4,
     distance = "manhattan",
     k = NULL,
@@ -294,10 +348,43 @@ mgcpd <- function(
     permutation_seed = NULL,
     ndraws = 1000L,
     spectral_seed = NULL,
-    scan_solver = c("whitened", "legacy")
+    scan_solver = c("whitened", "legacy"),
+    distances = NULL,
+    graphs = NULL
 ) {
-  Z <- .mgcpd_as_matrix(data)
-  powers <- .mgcpd_validate_powers(s)
+  supplied <- c(data = !is.null(data), distances = !is.null(distances),
+                graphs = !is.null(graphs))
+  if (sum(supplied) != 1L) {
+    stop("Supply exactly one of data, distances and graphs.")
+  }
+  input <- names(supplied)[supplied]
+  unused <- switch(
+    input,
+    data = character(),
+    distances = c("s", "distance", "p"),
+    graphs = c("s", "distance", "p", "k", "lambda", "rho", "ties.method")
+  )
+  is_missing <- c(
+    s = missing(s), distance = missing(distance), p = missing(p),
+    k = missing(k), lambda = missing(lambda), rho = missing(rho),
+    ties.method = missing(ties.method)
+  )
+  set_unused <- unused[!is_missing[unused]]
+  if (length(set_unused)) {
+    stop("With ", input, ", the argument(s) ",
+         paste(set_unused, collapse = ", "), " are not used; remove them.")
+  }
+
+  if (input == "data") {
+    Z <- .mgcpd_as_matrix(data)
+    powers <- .mgcpd_validate_powers(s)
+  } else if (input == "distances") {
+    D_list <- .mgcpd_as_matrix_list(distances, "distances", "distance matrix")
+  } else {
+    graphs <- .mgcpd_validate_graphs(
+      .mgcpd_as_matrix_list(graphs, "graphs", "graph")
+    )
+  }
   calibration <- match.arg(calibration)
   scan_solver <- match.arg(scan_solver)
   if (calibration %in% c("permutation", "adaptive")) {
@@ -327,20 +414,29 @@ mgcpd <- function(
     stop("ties.method must be one supported ranking tie method.")
   }
 
-  n <- nrow(Z)
-  k_info <- .mgcpd_resolve_k(n, k = k, lambda = lambda)
+  n <- switch(input, data = nrow(Z), distances = nrow(D_list[[1]]),
+              graphs = nrow(graphs[[1]]))
+  if (input != "graphs") {
+    k_info <- .mgcpd_resolve_k(n, k = k, lambda = lambda)
+  }
   bounds <- .mgcpd_scan_window(n, scan_range)
-  graphs <- .mgcpd_build_view_graphs(
-    Z,
-    powers = powers,
-    K = k_info$K,
-    distance = distance,
-    rho = rho,
-    p = p,
-    ties.method = ties.method
-  )
+  if (input == "data") {
+    graphs <- .mgcpd_build_view_graphs(
+      Z,
+      powers = powers,
+      K = k_info$K,
+      distance = distance,
+      rho = rho,
+      p = p,
+      ties.method = ties.method
+    )
+  } else if (input == "distances") {
+    graphs <- .mgcpd_build_distance_graphs(
+      D_list, K = k_info$K, rho = rho, ties.method = ties.method
+    )
+  }
 
-  S_use <- length(powers)
+  S_use <- length(graphs)
   U <- .mgcpd_compute_u_arrays(
     graphs, bounds[[1]], bounds[[2]], n
   )
@@ -360,20 +456,21 @@ mgcpd <- function(
     fit <- fit[c("scan", "tau", "pval", "T_all")]
   }
 
-  fit$K <- k_info$K
+  builds_graphs <- input != "graphs"
+  fit["K"] <- list(if (builds_graphs) k_info$K)
   fit$n0 <- unname(bounds[[1]])
   fit$n1 <- unname(bounds[[2]])
-  fit["lambda"] <- list(lambda)
+  fit["lambda"] <- list(if (builds_graphs) lambda)
   fit$S <- S_use
-  fit$s <- powers
-  fit$distance <- distance
-  fit$rho <- rho
-  fit$p <- p
+  fit["s"] <- list(if (input == "data") powers)
+  fit["distance"] <- list(if (input == "data") distance)
+  fit["rho"] <- list(if (builds_graphs) rho)
+  fit["p"] <- list(if (input == "data") p)
   fit$scan_range <- scan_range
-  fit$k_source <- k_info$source
-  fit$ties_method <- ties.method
+  fit["k_source"] <- list(if (builds_graphs) k_info$source)
+  fit["ties_method"] <- list(if (builds_graphs) ties.method)
   fit$n <- n
-  fit$dimension <- ncol(Z)
+  fit["dimension"] <- list(if (input == "data") ncol(Z))
   fit$call <- match.call()
   fit$calibration <- calibration
   fit$package_version <- as.character(getNamespaceVersion("mgcpd"))
@@ -384,6 +481,7 @@ mgcpd <- function(
   fit["permutation"] <- list(NULL)
   fit["spectral"] <- list(NULL)
   fit$scan_solver <- scan_solver
+  fit$input <- input
 
   run_permutation <- function() {
     if (is.null(func)) func <<- .mgcpd_graph_functionals(graphs, W, n)

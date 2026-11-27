@@ -1,3 +1,12 @@
+# mgcpd 0.0.0.9008
+
+- `mgcpd()` accepts, in place of `data`, one distance matrix per view
+  (`distances`), from which the default graphs are built, or the weighted
+  graphs themselves (`graphs`). Exactly one of the three is supplied, and
+  arguments that do not apply to the input are refused. The default call is
+  unchanged; passing the Manhattan distances of the power views, or the graphs
+  built from them, reproduces it exactly. The result has a new field `input`.
+
 # mgcpd 0.0.0.9007
 
 First version in this repository.

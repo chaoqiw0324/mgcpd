@@ -47,10 +47,30 @@
   if (!is.null(x$n) && !is.null(x$dimension)) {
     cat("  data:       ", x$n, " observations x ", x$dimension, " variables\n",
         sep = "")
+  } else if (!is.null(x$n)) {
+    cat("  data:       ", x$n, " observations\n", sep = "")
   }
   if (!is.null(x$package_version)) {
     cat("  package:   ", x$package_version, "\n")
   }
+  invisible(NULL)
+}
+
+.mgcpd_print_view_info <- function(x) {
+  input <- if (is.null(x$input)) "data" else x$input
+  if (identical(input, "data")) {
+    cat("  s:        ", paste(x$s, collapse = ", "), "\n")
+    cat("  distance: ", x$distance, "\n")
+  } else {
+    cat("  views:    ", x$S, " supplied ",
+        if (identical(input, "graphs")) "graphs" else "distance matrices",
+        "\n", sep = "")
+  }
+  if (!identical(input, "graphs")) {
+    cat("  K:        ", x$K, " (", x$k_source, ")\n", sep = "")
+    cat("  rho:      ", x$rho, "\n")
+  }
+  cat("  window:   [", x$n0, ", ", x$n1, "]\n", sep = "")
   invisible(NULL)
 }
 
@@ -62,11 +82,7 @@ print.mgcpd_result <- function(x, ...) {
   cat("  tau_hat:  ", x$tau, "\n")
   cat("  p-value:  ", format(x$pval, digits = 7), "\n")
   .mgcpd_print_run_info(x)
-  cat("  s:        ", paste(x$s, collapse = ", "), "\n")
-  cat("  distance: ", x$distance, "\n")
-  cat("  K:        ", x$K, " (", x$k_source, ")\n", sep = "")
-  cat("  rho:      ", x$rho, "\n")
-  cat("  window:   [", x$n0, ", ", x$n1, "]\n", sep = "")
+  .mgcpd_print_view_info(x)
   invisible(x)
 }
 
@@ -95,6 +111,8 @@ summary.mgcpd_result <- function(object, ...) {
     lambda = object$lambda,
     n = object$n,
     dimension = object$dimension,
+    input = object$input,
+    S = object$S,
     calibration = object$calibration,
     package_version = object$package_version,
     permutation = permutation,
@@ -119,10 +137,6 @@ print.summary.mgcpd_result <- function(x, ...) {
   cat("  tau_hat:  ", x$tau, "\n")
   cat("  p-value:  ", format(x$p_value, digits = 7), "\n")
   .mgcpd_print_run_info(x)
-  cat("  s:        ", paste(x$s, collapse = ", "), "\n")
-  cat("  distance: ", x$distance, "\n")
-  cat("  K:        ", x$K, " (", x$k_source, ")\n", sep = "")
-  cat("  rho:      ", x$rho, "\n")
-  cat("  window:   [", x$n0, ", ", x$n1, "]\n", sep = "")
+  .mgcpd_print_view_info(x)
   invisible(x)
 }

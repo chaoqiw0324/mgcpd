@@ -1,7 +1,7 @@
 Package: mgcpd
 Type: Package
 Title: Multi-Graph Change-Point Detection
-Version: 0.0.0.9007
+Version: 0.0.0.9008
 Authors@R: c(
     person("Chaoqi", "Wu", email = "e1610406@u.nus.edu", role = c("aut", "cre")),
     person("Zexi", "Cai", email = "zxcai@um.edu.mo", role = "aut"),
@@ -15,8 +15,9 @@ Description: Change-point detection for multivariate and high-dimensional
     held fixed for fewer than 200 observations, and otherwise a
     Woodroofe-Siegmund tail approximation or a spectral approximation driven
     by the leading eigenvectors of the graph kernel, chosen by the largest
-    eigenvalue of that kernel. Includes scan plots, a worked example, and a
-    tutorial.
+    eigenvalue of that kernel. Distance matrices or weighted graphs computed
+    by the user can be supplied in place of the data. Includes scan plots, a
+    worked example, and a tutorial.
 License: GPL-3
 URL: https://github.com/chaoqiw0324/mgcpd
 BugReports: https://github.com/chaoqiw0324/mgcpd/issues

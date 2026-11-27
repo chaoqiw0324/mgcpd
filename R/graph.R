@@ -79,24 +79,96 @@
       stop("Distances for power view s = ", s,
            " must be finite; rescale data or use smaller powers.")
     }
-    sigma_s <- stats::median(D_s[upper.tri(D_s)])
-    if (!is.finite(sigma_s) || sigma_s <= 0) {
-      stop("Degenerate view bandwidth.")
-    }
-
-    Ker_s <- exp(-D_s^2 / sigma_s^2)
-    if (any(!is.finite(Ker_s))) {
-      stop("Kernel weights for power view s = ", s,
-           " must be finite; rescale data or use smaller powers.")
-    }
-    A_s <- .mgcpd_rank_mats_rnng(
-      D_s, K = K, rho = rho,
-      ties.method = ties.method
+    R_list[[j]] <- .mgcpd_graph_from_distance(
+      D_s, K = K, rho = rho, ties.method = ties.method,
+      label = paste0("power view s = ", s),
+      hint = "; rescale data or use smaller powers."
     )
-    R_s <- matrix(0, N0, N0)
-    R_s[A_s > 0] <- Ker_s[A_s > 0]
-    R_list[[j]] <- R_s
   }
 
   R_list
+}
+
+# Weighted rank-blended nearest-neighbour graph of one distance matrix:
+# Gaussian kernel weights with the median off-diagonal distance as bandwidth.
+.mgcpd_graph_from_distance <- function(
+    D_s, K, rho = 0.3, ties.method = "random",
+    label = "distance matrix", hint = "."
+) {
+  N0 <- nrow(D_s)
+  sigma_s <- stats::median(D_s[upper.tri(D_s)])
+  if (!is.finite(sigma_s) || sigma_s <= 0) {
+    stop("Degenerate view bandwidth.")
+  }
+
+  Ker_s <- exp(-D_s^2 / sigma_s^2)
+  if (any(!is.finite(Ker_s))) {
+    stop("Kernel weights for ", label, " must be finite", hint)
+  }
+  A_s <- .mgcpd_rank_mats_rnng(
+    D_s, K = K, rho = rho,
+    ties.method = ties.method
+  )
+  R_s <- matrix(0, N0, N0)
+  R_s[A_s > 0] <- Ker_s[A_s > 0]
+  R_s
+}
+
+.mgcpd_build_distance_graphs <- function(
+    D_list, K, rho = 0.3, ties.method = "random"
+) {
+  lapply(seq_along(D_list), function(j) {
+    .mgcpd_graph_from_distance(
+      D_list[[j]], K = K, rho = rho, ties.method = ties.method,
+      label = paste0("distance matrix ", j), hint = "."
+    )
+  })
+}
+
+# Validation of user-supplied distance matrices or graphs. Returns a list of
+# plain numeric n x n matrices without dimnames.
+.mgcpd_as_matrix_list <- function(x, arg, what) {
+  if (inherits(x, "dist") || is.matrix(x)) x <- list(x)
+  if (!is.list(x) || length(x) < 1L) {
+    stop(arg, " must be a matrix, a dist object, or a non-empty list of them.")
+  }
+  out <- lapply(seq_along(x), function(j) {
+    m <- x[[j]]
+    if (inherits(m, "dist")) m <- as.matrix(m)
+    if (!is.matrix(m) || !is.numeric(m) || nrow(m) != ncol(m)) {
+      stop(what, " ", j, " must be a square numeric matrix or a dist object.")
+    }
+    m <- unname(m)
+    storage.mode(m) <- "double"
+    if (any(!is.finite(m))) {
+      stop(what, " ", j, " must contain only finite values.")
+    }
+    if (!isSymmetric(m)) {
+      stop(what, " ", j, " must be symmetric.")
+    }
+    if (any(m < 0)) {
+      stop(what, " ", j, " must be nonnegative.")
+    }
+    m
+  })
+  sizes <- vapply(out, nrow, integer(1))
+  if (any(sizes != sizes[[1]])) {
+    stop("All matrices in ", arg, " must have the same number of rows.")
+  }
+  if (sizes[[1]] < 6L) {
+    stop("The matrices in ", arg, " must have at least 6 rows (observations).")
+  }
+  out
+}
+
+.mgcpd_validate_graphs <- function(graphs) {
+  for (j in seq_along(graphs)) {
+    if (any(diag(graphs[[j]]) != 0)) {
+      stop("graph ", j, " must have a zero diagonal (no self-loops).")
+    }
+    if (!any(graphs[[j]] > 0)) {
+      stop("graph ", j, " must have at least one edge.")
+    }
+  }
+  graphs
 }

@@ -13,7 +13,7 @@ test_that("mgcpd returns a stable result class and metadata", {
       "scan_range", "k_source", "ties_method",
       "n", "dimension", "call", "calibration", "package_version",
       "method_used", "threshold", "lambda_max_K", "n_retained",
-      "permutation", "spectral", "scan_solver"
+      "permutation", "spectral", "scan_solver", "input"
     ),
     ignore.order = FALSE
   )

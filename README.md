@@ -6,7 +6,8 @@ using several dependent similarity graphs at once. By default it builds four
 views of the data, `z, z^2, z^3, z^4` (elementwise powers) with Manhattan
 distance, constructs a rank-blended nearest-neighbor graph for each view, and
 combines the weighted and difference components of the edge-weight sums of all
-graphs in one joint scan statistic.
+graphs in one joint scan statistic. Distance matrices or graphs computed by
+the user can be supplied in place of the data.
 
 The public function is `mgcpd()`; `print()`, `summary()` and `plot()` methods
 describe its result. The method is described in
@@ -71,17 +72,19 @@ citation("mgcpd")
 ## Interface
 
 ```r
-mgcpd(data, s = 1:4, distance = "manhattan", k = NULL,
+mgcpd(data = NULL, s = 1:4, distance = "manhattan", k = NULL,
       lambda = 0.7, rho = 0.3, scan_range = c(0.1, 0.9),
       p = 2, ties.method = "random",
       calibration = c("adaptive", "ws", "permutation"),
       nperm = 1000L, permutation_seed = NULL,
       ndraws = 1000L, spectral_seed = NULL,
-      scan_solver = c("whitened", "legacy"))
+      scan_solver = c("whitened", "legacy"),
+      distances = NULL, graphs = NULL)
 ```
 
 - `data`: finite numeric matrix or numeric data frame, at least six rows and
-  one column. Supply a one-column matrix for a univariate series.
+  one column. Supply a one-column matrix for a univariate series. Instead of
+  `data`, `distances` or `graphs` can be supplied; see below.
 - `s`: distinct positive integer powers. Each view uses elementwise `data^s`.
 - `distance`: a `stats::dist()` method: `"manhattan"`, `"euclidean"`,
   `"maximum"`, `"canberra"`, `"binary"`, or `"minkowski"`.
@@ -101,6 +104,37 @@ mgcpd(data, s = 1:4, distance = "manhattan", k = NULL,
   `2S x 2S` covariance. They agree to rounding error on the default graphs.
 
 Full argument and return-field details are in `?mgcpd`.
+
+## Supplying distance matrices or graphs
+
+Instead of `data`, `mgcpd()` accepts one distance matrix per view, or the
+weighted graphs themselves. Exactly one of `data`, `distances` and `graphs` is
+supplied; the default call with `data` is unchanged.
+
+- `distances`: a list of `n x n` distance matrices or `dist` objects, rows in
+  time order. Each view gets the default graph: a rank-blended
+  nearest-neighbor graph of degree `k` (default `round(n^0.7)`) with blending
+  weight `rho`, and Gaussian kernel weights with the median distance as
+  bandwidth. `s`, `distance` and `p` do not apply.
+- `graphs`: a list of `n x n` symmetric, nonnegative weight matrices with a
+  zero diagonal, vertices in time order. They are used as given; `s`,
+  `distance`, `p`, `k`, `lambda`, `rho` and `ties.method` do not apply.
+
+Setting an argument that does not apply is an error. A single matrix gives
+one view, that is, a single-graph scan. Passing the Manhattan distances of the
+power views reproduces the default call:
+
+```r
+d <- lapply(1:4, function(s) dist(z^s, method = "manhattan"))
+set.seed(27)
+fit_d <- mgcpd(distances = d)   # same statistic, tau and p-value as mgcpd(z)
+```
+
+This allows views other than elementwise powers, and data that are not
+vectors (networks, curves, text), for which the user computes the distances.
+The permutation p-value needs distances or graphs computed without the time
+order. The tail and spectral approximations rest on the graph conditions of
+the paper, which supplied graphs need not satisfy.
 
 ## P-values
 

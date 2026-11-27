@@ -114,6 +114,48 @@ transforms, distances and kernel weights must be finite, and each view must
 have a positive distance bandwidth. The scan range must leave at least two
 integer candidate positions. For all options, see `?mgcpd`.
 
+## Supply distance matrices or graphs
+
+The views need not be elementwise powers, and the data need not be vectors.
+Instead of `data`, supply one distance matrix per view in `distances`; each
+gets the default graph (rank-blended nearest neighbors of degree
+`round(n^0.7)`, blending weight `rho = 0.3`, Gaussian kernel weights with the
+median distance as bandwidth). The Manhattan distances of the four power views
+reproduce the default call:
+
+```{r distances}
+x <- mgcpd_example$data
+d <- lapply(1:4, function(s) dist(x^s, method = "manhattan"))
+set.seed(27)
+fit_d <- mgcpd(distances = d, permutation_seed = 123)
+identical(fit_d$T_all, fit$T_all)
+c(fit_d$tau, fit_d$pval, fit$pval)
+```
+
+Weighted graphs can also be supplied as they are, in `graphs`. Here two
+unweighted 5-nearest-neighbor graphs of the raw data, one Euclidean and one
+Manhattan, form two views:
+
+```{r graphs}
+knn_graph <- function(D, k = 5) {
+  D <- as.matrix(D)
+  diag(D) <- Inf
+  A <- matrix(0, nrow(D), ncol(D))
+  for (i in seq_len(nrow(D))) A[i, order(D[i, ])[seq_len(k)]] <- 1
+  pmax(A, t(A))
+}
+g <- list(knn_graph(dist(x)), knn_graph(dist(x, method = "manhattan")))
+fit_g <- mgcpd(graphs = g, nperm = 199L, permutation_seed = 1L)
+fit_g
+```
+
+Exactly one of `data`, `distances` and `graphs` is supplied, and arguments
+that do not apply to the input (`s`, `distance` and `p`; with `graphs` also
+`k`, `lambda`, `rho` and `ties.method`) must not be set. The permutation
+p-value needs distances or graphs computed without the time order; the tail
+and spectral approximations rest on the graph conditions of the paper, which
+supplied graphs need not satisfy.
+
 ## The adaptive p-value
 
 The adaptive p-value (Section 3.2 of the paper) chooses among three
