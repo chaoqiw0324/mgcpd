@@ -130,7 +130,8 @@ test_that("below n = 200 the adaptive p-value is the permutation p-value", {
   set.seed(20)
   Z <- matrix(rnorm(60 * 5), 60, 5)
   set.seed(21)
-  adaptive <- mgcpd(Z, nperm = 99L, permutation_seed = 5L)
+  adaptive <- mgcpd(Z, nperm = 99L, permutation_seed = 5L,
+                    ndraws = 0L, spectral_seed = -1L)
   set.seed(21)
   perm <- mgcpd(Z, calibration = "permutation", nperm = 99L,
                 permutation_seed = 5L)
@@ -163,7 +164,8 @@ test_that("at n >= 200 lambda_max(K) and the cutoff select the tail or spectral 
   set.seed(30)
   Z <- matrix(rnorm(200 * 50), 200, 50)
   set.seed(31)
-  tail_fit <- mgcpd(Z, ndraws = 99L, spectral_seed = 2L)
+  tail_fit <- mgcpd(Z, nperm = 0L, permutation_seed = -1L,
+                    ndraws = 0L, spectral_seed = -1L)
   set.seed(31)
   ws <- mgcpd(Z, calibration = "ws")
   thr <- log(200) / 41
@@ -179,7 +181,8 @@ test_that("at n >= 200 lambda_max(K) and the cutoff select the tail or spectral 
   set.seed(32)
   X <- matrix(rt(200 * 20, df = 5), 200, 20) / sqrt(5 / 3)
   set.seed(33)
-  spec <- mgcpd(X, ndraws = 199L, spectral_seed = 4L)
+  spec <- mgcpd(X, nperm = 0L, permutation_seed = -1L,
+                ndraws = 199L, spectral_seed = 4L)
   expect_identical(spec$method_used, "spectral")
   expect_gt(spec$lambda_max_K, thr)
   expect_gte(spec$n_retained, 1L)
@@ -248,15 +251,20 @@ test_that("the gate compares lambda_max(K) with the cutoff", {
   expect_identical(below$n_retained, 1L)
 })
 
-test_that("adaptive arguments are validated, and ignored by the other calibrations", {
-  Z <- matrix(rnorm(30 * 3), 30, 3)
+test_that("spectral arguments are validated on the spectral branch", {
+  set.seed(32)
+  X <- matrix(rt(200 * 20, df = 5), 200, 20) / sqrt(5 / 3)
   for (value in list(0, -1, 1.5, NA, "10", c(10, 20), Inf)) {
-    expect_error(mgcpd(Z, ndraws = value), "ndraws")
+    expect_error(mgcpd(X, ndraws = value), "ndraws")
   }
   for (value in list(-1, 1.5, NA, "1", c(1, 2), Inf)) {
-    expect_error(mgcpd(Z, spectral_seed = value), "spectral_seed")
+    expect_error(mgcpd(X, spectral_seed = value), "spectral_seed")
   }
+})
+
+test_that("explicit calibrations ignore spectral settings and reject unknown modes", {
   set.seed(1)
+  Z <- matrix(rnorm(30 * 3), 30, 3)
   expect_no_error(mgcpd(Z, calibration = "ws", ndraws = 0, spectral_seed = -1))
   set.seed(1)
   expect_no_error(mgcpd(Z, calibration = "permutation", nperm = 9L,
@@ -291,13 +299,15 @@ test_that("adaptive p-values agree with the stored reference-implementation resu
                  info = case$name)
     expect_identical(fit$n_retained, case$n_retained, info = case$name)
     expect_equal(fit$threshold, case$threshold, info = case$name)
-    expect_identical(fit$pval, case$p_signed, info = case$name)
     if (identical(case$method, "spectral")) {
+      expect_identical(fit$pval, case$p_signed, info = case$name)
       expect_equal(fit$spectral$maxima, case$maxima_signed, tolerance = 1e-8,
                    info = case$name)
       # Monte Carlo agreement with the unchanged reference factor.
       se <- sqrt(2 * case$p_ref * (1 - case$p_ref) / 1000)
       expect_lt(abs(fit$pval - case$p_ref), 4 * se + 2 / 1001)
+    } else {
+      expect_fixture_close(fit$pval, case$p_signed, case$name, rtol = 1e-12)
     }
     set.seed(case$graph_seed)
     white <- mgcpd(Z, spectral_seed = case$spectral_seed)

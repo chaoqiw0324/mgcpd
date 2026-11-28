@@ -55,13 +55,6 @@
     p = 2,
     ties.method = "random"
 ) {
-  distance <- match.arg(
-    distance,
-    c(
-      "manhattan", "euclidean", "maximum",
-      "canberra", "binary", "minkowski"
-    )
-  )
   N0 <- nrow(Z)
   R_list <- vector("list", length(powers))
 

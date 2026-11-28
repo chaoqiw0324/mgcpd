@@ -123,6 +123,8 @@ test_that("compiled permutation scan is identical to the pure-R reference", {
   bad <- orders
   bad[1L, 2L] <- n + 1L
   expect_error(mgcpd:::.mgcpd_permutation_scan(func, 3L, 27L, bad), "orders")
+  expect_error(mgcpd:::.mgcpd_permutation_scan(func, 3L, 27L, orders[-1L, , drop = FALSE]),
+               "orders must be an n x B")
 })
 
 # The spectral draw loop (src/spectral_fast.cpp) against an R loop that performs

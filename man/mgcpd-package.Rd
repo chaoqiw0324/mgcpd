@@ -10,7 +10,14 @@ and plot methods for its result. See \code{vignette("mgcpd")} for a worked
 example.
 }
 \author{
-\strong{Maintainer}: Chaoqi Wu \email{mgcpd-dev@example.invalid}
+\strong{Maintainer}: Chaoqi Wu \email{e1610406@u.nus.edu}
+
+Authors:
+\itemize{
+  \item Zexi Cai \email{zxcai@um.edu.mo} (\href{https://orcid.org/0000-0002-0253-8045}{ORCID}) [contributor]
+  \item Hao Chen [contributor]
+  \item Doudou Zhou \email{ddzhou@nus.edu.sg} (\href{https://orcid.org/0000-0002-0830-2287}{ORCID}) [contributor]
+}
 
 }
 \keyword{internal}
