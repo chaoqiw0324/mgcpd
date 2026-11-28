@@ -9,14 +9,22 @@ The package exports one function, \code{\link{mgcpd}}, with print, summary
 and plot methods for its result. See \code{vignette("mgcpd")} for a worked
 example.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/chaoqiw0324/mgcpd}
+  \item Report bugs at \url{https://github.com/chaoqiw0324/mgcpd/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Chaoqi Wu \email{e1610406@u.nus.edu}
 
 Authors:
 \itemize{
-  \item Zexi Cai \email{zxcai@um.edu.mo} (\href{https://orcid.org/0000-0002-0253-8045}{ORCID}) [contributor]
-  \item Hao Chen [contributor]
-  \item Doudou Zhou \email{ddzhou@nus.edu.sg} (\href{https://orcid.org/0000-0002-0830-2287}{ORCID}) [contributor]
+  \item Zexi Cai \email{zxcai@um.edu.mo} (\href{https://orcid.org/0000-0002-0253-8045}{ORCID})
+  \item Hao Chen
+  \item Doudou Zhou \email{ddzhou@nus.edu.sg} (\href{https://orcid.org/0000-0002-0830-2287}{ORCID})
 }
 
 }

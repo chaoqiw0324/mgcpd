@@ -1,5 +1,14 @@
 # mgcpd 0.0.0.9008
 
+- Hao Chen is added as an author, with ORCID identifiers for Zexi Cai and
+  Doudou Zhou; the maintainer's address in `?mgcpd-package` is corrected.
+- Arguments are checked only where they are used: `nperm` and
+  `permutation_seed` when the permutation p-value is computed, `ndraws` and
+  `spectral_seed` when the spectral approximation is computed, and `distance`
+  when `data` is supplied. Results are unchanged.
+- The tests compare with the stored reference results to a relative
+  tolerance of 1e-12 or 1e-13 instead of exactly, so that they pass on other
+  platforms.
 - `mgcpd()` accepts, in place of `data`, one distance matrix per view
   (`distances`), from which the default graphs are built, or the weighted
   graphs themselves (`graphs`). Exactly one of the three is supplied, and
