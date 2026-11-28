@@ -94,7 +94,6 @@
 .mgcpd_permutation_scan <- function(func, n0, n1, orders, paths = FALSE) {
   orders <- as.matrix(orders)
   storage.mode(orders) <- "integer"
-  if (nrow(orders) != func$n) stop("orders must have n rows.")
   mgcpd_perm_scan_cpp(
     lapply(func$edges, `[[`, "i"), lapply(func$edges, `[[`, "j"),
     lapply(func$edges, `[[`, "w"), func$deg, func$W1, func$Bi, func$Di,

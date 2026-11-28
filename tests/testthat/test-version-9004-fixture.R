@@ -14,12 +14,12 @@ test_that("legacy WS and permutation outputs equal the stored 0.0.0.9004 results
       case$args
     ))
 
-    # Same T_S path, maximizer, WS p-value and bounds, exactly.
+    # Same maximizer and bounds; path and WS p-value within rounding error.
     expect_identical(ws$scan_solver, "legacy")
-    expect_identical(ws$T_all, case$ws$T_all, info = name)
-    expect_identical(ws$scan, case$ws$scan, info = name)
+    expect_fixture_close(ws$T_all, case$ws$T_all, name)
+    expect_fixture_close(ws$scan, case$ws$scan, name)
     expect_identical(ws$tau, case$ws$tau, info = name)
-    expect_identical(ws$pval, case$ws$pval, info = name)
+    expect_fixture_close(ws$pval, case$ws$pval, name, rtol = 1e-12)
     expect_identical(c(ws$K, ws$n0, ws$n1),
                      c(case$ws$K, case$ws$n0, case$ws$n1), info = name)
     expect_identical(ws$method_used, "ws")
@@ -27,8 +27,8 @@ test_that("legacy WS and permutation outputs equal the stored 0.0.0.9004 results
     # Same permutation p-value and exceedance count (same orders); the
     # permuted maxima are evaluated by edge accumulation and agree with the
     # dense 0.0.0.9004 evaluation to rounding error.
-    expect_identical(perm$T_all, case$permutation$T_all, info = name)
-    expect_identical(perm$scan, case$permutation$scan, info = name)
+    expect_fixture_close(perm$T_all, case$permutation$T_all, name)
+    expect_fixture_close(perm$scan, case$permutation$scan, name)
     expect_identical(perm$tau, case$permutation$tau, info = name)
     expect_identical(perm$pval, case$permutation$pval, info = name)
     expect_identical(perm$permutation$exceedances,

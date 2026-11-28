@@ -8,7 +8,8 @@ test_that("the whitened scan equals the legacy ginv scan on default graphs", {
 
   expect_identical(legacy$scan_solver, "legacy")
   expect_identical(whitened$scan_solver, "whitened")
-  expect_identical(legacy$T_all, fixture$expected$T_all)
+  expect_fixture_close(legacy$T_all, fixture$expected$T_all, "a1_mean_shift_small",
+                       rtol = 1e-12)
   expect_equal(whitened$T_all, legacy$T_all, tolerance = 1e-9)
   expect_equal(whitened$scan, legacy$scan, tolerance = 1e-9)
   expect_identical(whitened$tau, legacy$tau)

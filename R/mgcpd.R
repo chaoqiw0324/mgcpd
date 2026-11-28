@@ -378,6 +378,8 @@ mgcpd <- function(
   if (input == "data") {
     Z <- .mgcpd_as_matrix(data)
     powers <- .mgcpd_validate_powers(s)
+    distance <- match.arg(distance, c("manhattan", "euclidean", "maximum",
+                                      "canberra", "binary", "minkowski"))
   } else if (input == "distances") {
     D_list <- .mgcpd_as_matrix_list(distances, "distances", "distance matrix")
   } else {
@@ -387,19 +389,13 @@ mgcpd <- function(
   }
   calibration <- match.arg(calibration)
   scan_solver <- match.arg(scan_solver)
-  if (calibration %in% c("permutation", "adaptive")) {
+  n <- switch(input, data = nrow(Z), distances = nrow(D_list[[1]]),
+              graphs = nrow(graphs[[1]]))
+  use_permutation <- calibration == "permutation" ||
+    (calibration == "adaptive" && n < .MGCPD_N_STAR)
+  if (use_permutation) {
     permutation_settings <- .mgcpd_validate_permutation(nperm, permutation_seed)
   }
-  if (calibration == "adaptive") {
-    spectral_settings <- .mgcpd_validate_spectral(ndraws, spectral_seed)
-  }
-  distance <- match.arg(
-    distance,
-    c(
-      "manhattan", "euclidean", "maximum",
-      "canberra", "binary", "minkowski"
-    )
-  )
 
   if (!is.numeric(rho) || length(rho) != 1L ||
       !is.finite(rho) || rho < 0 || rho > 1) {
@@ -414,8 +410,6 @@ mgcpd <- function(
     stop("ties.method must be one supported ranking tie method.")
   }
 
-  n <- switch(input, data = nrow(Z), distances = nrow(D_list[[1]]),
-              graphs = nrow(graphs[[1]]))
   if (input != "graphs") {
     k_info <- .mgcpd_resolve_k(n, k = k, lambda = lambda)
   }
@@ -475,7 +469,7 @@ mgcpd <- function(
   fit$calibration <- calibration
   fit$package_version <- as.character(getNamespaceVersion("mgcpd"))
   fit$method_used <- "ws"
-  fit$threshold <- NA_real_
+  fit$threshold <- if (calibration == "adaptive") .mgcpd_adaptive_threshold(n) else NA_real_
   fit$lambda_max_K <- NA_real_
   fit$n_retained <- NA_integer_
   fit["permutation"] <- list(NULL)
@@ -483,42 +477,33 @@ mgcpd <- function(
   fit$scan_solver <- scan_solver
   fit$input <- input
 
-  run_permutation <- function() {
-    if (is.null(func)) func <<- .mgcpd_graph_functionals(graphs, W, n)
+  if (use_permutation) {
     perm <- .mgcpd_permutation_calibration(
       graphs, W, bounds[[1]], bounds[[2]], n, fit$scan,
       permutation_settings$nperm, permutation_settings$seed, func = func
     )
-    fit$pval <<- (1 + perm$exceedances) / (perm$nperm + 1)
-    fit$permutation <<- perm
-    fit$method_used <<- "permutation"
-  }
-
-  if (calibration == "permutation") {
-    run_permutation()
+    fit$pval <- (1 + perm$exceedances) / (perm$nperm + 1)
+    fit$permutation <- perm
+    fit$method_used <- "permutation"
   } else if (calibration == "adaptive") {
-    fit$threshold <- .mgcpd_adaptive_threshold(n)
-    if (n < .MGCPD_N_STAR) {
-      run_permutation()
+    if (length(fit$scan) != 1L || !is.finite(fit$scan)) {
+      stop("The adaptive p-value requires a finite observed scan statistic.")
+    }
+    if (is.null(func)) func <- .mgcpd_graph_functionals(graphs, W, n)
+    eig <- .mgcpd_k_eigs(func, fit$threshold)
+    fit$lambda_max_K <- eig$lambda_max
+    if (eig$lambda_max <= fit$threshold) {
+      fit$n_retained <- 0L
     } else {
-      if (length(fit$scan) != 1L || !is.finite(fit$scan)) {
-        stop("The adaptive p-value requires a finite observed scan statistic.")
-      }
-      if (is.null(func)) func <- .mgcpd_graph_functionals(graphs, W, n)
-      eig <- .mgcpd_k_eigs(func, fit$threshold)
-      fit$lambda_max_K <- eig$lambda_max
-      if (eig$lambda_max <= fit$threshold) {
-        fit$n_retained <- 0L
-      } else {
-        spectral <- .mgcpd_spectral_calibration(
-          func, eig, bounds[[1]], bounds[[2]], fit$scan,
-          spectral_settings$ndraws, spectral_settings$seed
-        )
-        fit$n_retained <- eig$n_retained
-        fit$pval <- (1 + spectral$exceedances) / (spectral$ndraws + 1)
-        fit$spectral <- spectral
-        fit$method_used <- "spectral"
-      }
+      spectral_settings <- .mgcpd_validate_spectral(ndraws, spectral_seed)
+      spectral <- .mgcpd_spectral_calibration(
+        func, eig, bounds[[1]], bounds[[2]], fit$scan,
+        spectral_settings$ndraws, spectral_settings$seed
+      )
+      fit$n_retained <- eig$n_retained
+      fit$pval <- (1 + spectral$exceedances) / (spectral$ndraws + 1)
+      fit$spectral <- spectral
+      fit$method_used <- "spectral"
     }
   }
 

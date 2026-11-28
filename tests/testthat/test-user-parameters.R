@@ -18,7 +18,7 @@ test_that("users can choose s, distance, k, rho, and scan range", {
   fit <- mgcpd(
     Z,
     s = c(1, 3),
-    distance = "euclidean",
+    distance = "eucl",
     k = 6L,
     rho = 0.2,
     scan_range = c(0.2, 0.8)
@@ -27,6 +27,7 @@ test_that("users can choose s, distance, k, rho, and scan range", {
   expect_s3_class(fit, "mgcpd_result")
   expect_identical(fit$s, c(1L, 3L))
   expect_identical(fit$distance, "euclidean")
+  expect_error(mgcpd(Z, distance = "unknown"), "manhattan")
   expect_identical(fit$K, 6L)
   expect_identical(fit$k_source, "explicit")
   expect_equal(fit$rho, 0.2)

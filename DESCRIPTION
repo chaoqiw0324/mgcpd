@@ -4,8 +4,11 @@ Title: Multi-Graph Change-Point Detection
 Version: 0.0.0.9008
 Authors@R: c(
     person("Chaoqi", "Wu", email = "e1610406@u.nus.edu", role = c("aut", "cre")),
-    person("Zexi", "Cai", email = "zxcai@um.edu.mo", role = "aut"),
-    person("Doudou", "Zhou", email = "ddzhou@nus.edu.sg", role = "aut"))
+    person("Zexi", "Cai", email = "zxcai@um.edu.mo", role = c("aut", "ctb"),
+           comment = c(ORCID = "0000-0002-0253-8045")),
+    person("Hao", "Chen", role = c("aut", "ctb")),
+    person("Doudou", "Zhou", email = "ddzhou@nus.edu.sg", role = c("aut", "ctb"),
+           comment = c(ORCID = "0000-0002-0830-2287")))
 Description: Change-point detection for multivariate and high-dimensional
     data with several similarity graphs. Power transformations of the data
     give several views, each view gives a rank-blended nearest-neighbor
