@@ -1,4 +1,5 @@
 test_that("legacy WS and permutation outputs equal the stored 0.0.0.9004 results", {
+  skip_on_cran()  # exact comparison; floating point differs across CRAN platforms
   fixture <- readRDS(testthat::test_path("fixtures", "v9004_calibration.rds"))
   expect_identical(fixture$metadata$package_version, "0.0.0.9004")
 
@@ -45,6 +46,7 @@ test_that("legacy WS and permutation outputs equal the stored 0.0.0.9004 results
 })
 
 test_that("the default whitened solver reproduces the 0.0.0.9004 results", {
+  skip_on_cran()  # exact comparison; floating point differs across CRAN platforms
   fixture <- readRDS(testthat::test_path("fixtures", "v9004_calibration.rds"))
   levels <- c(0.01, 0.05, 0.10)
   rel <- function(a, b) max(abs(a - b) / abs(b))

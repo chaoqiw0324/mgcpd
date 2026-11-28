@@ -1,4 +1,5 @@
 test_that("the whitened scan equals the legacy ginv scan on default graphs", {
+  skip_on_cran()  # exact comparison; floating point differs across CRAN platforms
   fixture <- readRDS(testthat::test_path("fixtures", "a1_mean_shift_small.rds"))
   legacy <- mgcpd(fixture$Z, s = seq_len(fixture$metadata$S),
                   lambda = fixture$metadata$lambda, scan_solver = "legacy",

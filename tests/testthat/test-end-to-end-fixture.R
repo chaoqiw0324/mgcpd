@@ -1,4 +1,5 @@
 test_that("end-to-end scaled A1-like fixture matches frozen L3 output", {
+  skip_on_cran()  # exact comparison; floating point differs across CRAN platforms
   fixture <- readRDS(testthat::test_path(
     "fixtures", "a1_mean_shift_small.rds"
   ))

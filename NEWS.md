@@ -1,3 +1,11 @@
+# mgcpd 0.1.0
+
+- First CRAN release. Functions and results are unchanged from 0.0.0.9008.
+- Tests that compare exactly with stored reference results, or compiled code
+  with R code, are skipped on CRAN, where floating-point results can differ
+  across platforms. They run under `devtools::test()` or with the environment
+  variable `NOT_CRAN=true`.
+
 # mgcpd 0.0.0.9008
 
 - Hao Chen is added as an author, with ORCID identifiers for Zexi Cai and

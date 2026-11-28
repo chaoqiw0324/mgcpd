@@ -1,7 +1,7 @@
 Package: mgcpd
 Type: Package
 Title: Multi-Graph Change-Point Detection
-Version: 0.0.0.9008
+Version: 0.1.0
 Authors@R: c(
     person("Chaoqi", "Wu", email = "e1610406@u.nus.edu", role = c("aut", "cre")),
     person("Zexi", "Cai", email = "zxcai@um.edu.mo", role = "aut",

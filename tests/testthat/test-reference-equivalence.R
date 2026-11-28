@@ -1,4 +1,5 @@
 test_that("default mgcpd matches frozen L3 reference exactly", {
+  skip_on_cran()  # exact comparison; floating point differs across CRAN platforms
   legacy <- reference_l3()
   set.seed(20261001)
   Z <- matrix(rnorm(40 * 8), nrow = 40, ncol = 8)
